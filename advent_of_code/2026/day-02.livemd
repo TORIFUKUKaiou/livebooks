@@ -32,12 +32,11 @@ defmodule AdventOfCode2026Day2Part1 do
   end
 
   def solve(input) do
-    input
-    |> Enum.reduce({0, ?r}, fn current_color, {acc_cnt, before_color} ->
-      new_acc = acc_cnt + calculate(current_color, before_color)
-      {new_acc, current_color}
+    [?r | input]
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.sum_by(fn [before_color, current_color] ->
+      calculate(current_color, before_color)
     end)
-    |> elem(0)
   end
   
   defp parse_input(input) do
