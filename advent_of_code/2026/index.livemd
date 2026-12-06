@@ -1,0 +1,7 @@
+# Advent of Code 2026
+
+## Index
+
+Requires Livebook v0.19.11+.
+
+* [Day 1](day-01.livemd)

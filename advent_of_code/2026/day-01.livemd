@@ -1,0 +1,78 @@
+# 2026 Day 1
+
+```elixir
+Mix.install([
+  :kino
+])
+```
+
+## Day 1: Dusty Shed
+
+[Day 1: Dusty Shed](https://adventofcode.com/2026/day/1)
+
+## Part 1
+
+```elixir
+defmodule AdventOfCode2026Day1 do
+  def run(input, sorter \\ :desc) do
+    input
+    |> parse_input()
+    |> solve(sorter)
+  end
+  
+  defp parse_input(input) do
+    input
+    |> String.split()
+    |> Enum.map(&String.to_integer/1)
+    |> Enum.frequencies()
+  end
+
+  defp solve(freq, sorter) do
+    freq
+    |> Enum.sort_by(&elem(&1, 1), sorter)
+    |> Enum.take(3)
+    |> Enum.product_by(&elem(&1, 0))
+  end
+end
+```
+
+```elixir
+input_box =
+  Kino.Input.textarea("Input",
+    monospace: true,
+    default: """
+    57
+    57
+    55
+    57
+    76
+    78
+    57
+    45
+    43
+    78
+    43
+    76
+    43
+    78
+    57
+    45
+    57
+    76
+    43
+    43
+    76
+    """
+  )
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day1.run(input)
+```
+
+## Part 2
+
+```elixir
+AdventOfCode2026Day1.run(input, :asc)
+```
