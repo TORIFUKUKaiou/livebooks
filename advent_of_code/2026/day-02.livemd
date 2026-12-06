@@ -42,13 +42,16 @@ defmodule AdventOfCode2026Day2Part1 do
   
   defp parse_input(input) do
     input
+    |> String.trim()
     |> String.to_charlist()
   end
 
   defp calculate(current_color, before_color) do
-    AdventOfCode2026Day2.color_to_num(current_color)
-    |> Kernel.-(AdventOfCode2026Day2.color_to_num(before_color))
-    |> do_calculate()
+    diff =
+      AdventOfCode2026Day2.color_to_num(current_color) -
+        AdventOfCode2026Day2.color_to_num(before_color)
+
+    do_calculate(diff)
   end
 
   defp do_calculate(v) when v <= 0, do: 6 + v
@@ -83,6 +86,7 @@ defmodule AdventOfCode2026Day2Part2 do
 
   defp parse_input(input) do
     input
+    |> String.trim()
     |> String.to_charlist()
     |> Enum.sort_by(&color_to_num/1, :desc)
   end
