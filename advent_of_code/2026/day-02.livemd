@@ -92,7 +92,6 @@ defmodule AdventOfCode2026Day2Part2 do
 
   defp solve(sorted_charlist) do
     sorted_charlist
-    |> IO.inspect()
     |> AdventOfCode2026Day2Part1.solve()
   end
 end
