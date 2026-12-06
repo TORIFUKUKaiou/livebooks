@@ -16,17 +16,16 @@ defmodule AdventOfCode2026Day1 do
   
   defp parse_input(input) do
     input
-    |> String.split("\n", trim: true)
+    |> String.split()
     |> Enum.map(&String.to_integer/1)
     |> Enum.frequencies()
   end
 
   defp solve(freq, sorter) do
     freq
-    |> Enum.sort_by(fn {_, count} -> count end, sorter)
+    |> Enum.sort_by(&elem(&1, 1), sorter)
     |> Enum.take(3)
-    |> Enum.map(fn {number, _} -> number end)
-    |> Enum.product()
+    |> Enum.product_by(&elem(&1, 0))
   end
 end
 ```
