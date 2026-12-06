@@ -1,0 +1,105 @@
+# 2026 Day 2
+
+```elixir
+Mix.install([
+  :kino
+])
+```
+
+## Day 2: Fulminating Farmland
+
+[Day 2: Fulminating Farmland](https://adventofcode.com/2026/day/2)
+
+## Part 1
+
+```elixir
+defmodule AdventOfCode2026Day2 do
+  @waypoints %{?r => 0, ?o => 1, ?y => 2, ?g => 3, ?b => 4, ?v => 5}
+
+  def color_to_num(color) do
+    @waypoints
+    |> Map.get(color)
+  end
+end
+```
+
+```elixir
+defmodule AdventOfCode2026Day2Part1 do
+  def run(input) do
+    input
+    |> parse_input()
+    |> solve()
+  end
+
+  def solve(input) do
+    [?r | input]
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.sum_by(fn [before_color, current_color] ->
+      calculate(current_color, before_color)
+    end)
+  end
+  
+  defp parse_input(input) do
+    input
+    |> String.trim()
+    |> String.to_charlist()
+  end
+
+  defp calculate(current_color, before_color) do
+    diff =
+      AdventOfCode2026Day2.color_to_num(current_color) -
+        AdventOfCode2026Day2.color_to_num(before_color)
+
+    do_calculate(diff)
+  end
+
+  defp do_calculate(v) when v <= 0, do: 6 + v
+  defp do_calculate(v), do: v
+end
+```
+
+```elixir
+input_box =
+  Kino.Input.textarea("Input",
+    monospace: true,
+    default: """
+    obbvb
+    """
+  )
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day2Part1.run(input)
+```
+
+## Part 2
+
+```elixir
+defmodule AdventOfCode2026Day2Part2 do  
+  def run(input) do
+    input
+    |> parse_input()
+    |> solve()
+  end
+
+  defp parse_input(input) do
+    input
+    |> String.trim()
+    |> String.to_charlist()
+    |> Enum.sort_by(&color_to_num/1, :desc)
+  end
+
+  defp color_to_num(?r), do: 6
+  defp color_to_num(color), do: AdventOfCode2026Day2.color_to_num(color)
+
+  defp solve(sorted_charlist) do
+    sorted_charlist
+    |> AdventOfCode2026Day2Part1.solve()
+  end
+end
+```
+
+```elixir
+AdventOfCode2026Day2Part2.run(input)
+```
