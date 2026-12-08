@@ -28,7 +28,7 @@ defmodule AdventOfCode2026Day3 do
     |> elem(0)
   end
 
-  def max_row_index(map) do
+  def max_col_index(map) do
     Enum.max_by(map, & elem(&1, 0) |> elem(1))
     |> elem(0)
     |> elem(1)
@@ -36,9 +36,9 @@ defmodule AdventOfCode2026Day3 do
 
   def points(map) do
     max_line_index = max_line_index(map)
-    max_row_index = max_row_index(map)
+    max_col_index = max_col_index(map)
 
-    for i <- 0..max_line_index, j <- 0..max_row_index do
+    for i <- 0..max_line_index, j <- 0..max_col_index do
       {i, j}
     end
   end
@@ -120,9 +120,9 @@ defmodule AdventOfCode2026Day3Part2 do
   end
 
   defp do_solve({i, j}, map) do
-    max_row_index = AdventOfCode2026Day3.max_row_index(map)
+    max_col_index = AdventOfCode2026Day3.max_col_index(map)
 
-    for row <- 0..(i - 1)//1, column <- (j + 1)..max_row_index//1,
+    for row <- 0..(i - 1)//1, column <- (j + 1)..max_col_index//1,
       Map.get(map, {row, column}) == ?#,
       Map.get(map, {i + (column - j), j + (i - row)}) == ?#,
       Map.get(map, {row + (column - j), column + (i - row)}) == ?#,
