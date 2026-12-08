@@ -54,17 +54,16 @@ defmodule AdventOfCode2026Day3Part1 do
   
   def solve(parsed_map) do
     points = AdventOfCode2026Day3.points(parsed_map)
+    max_line_index = AdventOfCode2026Day3.max_line_index(parsed_map)
 
     points
     |> Enum.reduce(0, fn point, acc ->
       tree_or_ground = Map.get(parsed_map, point)
-      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map)
+      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map, max_line_index)
     end)
   end
 
-  defp do_solve({i, j}, map) do
-    max_line_index = AdventOfCode2026Day3.max_line_index(map)
-
+  defp do_solve({i, j}, map, max_line_index) do
     range = (i + 1)..max_line_index//1
     Enum.reduce(range, 0, fn index, acc ->
       if Map.get(map, {i, j}) == ?# and
@@ -111,17 +110,16 @@ defmodule AdventOfCode2026Day3Part2 do
   
   defp solve(parsed_map) do
     points = AdventOfCode2026Day3.points(parsed_map)
+    max_col_index = AdventOfCode2026Day3.max_col_index(parsed_map)
 
     points
     |> Enum.reduce(0, fn point, acc ->
       tree_or_ground = Map.get(parsed_map, point)
-      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map)
+      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map, max_col_index)
     end)
   end
 
-  defp do_solve({i, j}, map) do
-    max_col_index = AdventOfCode2026Day3.max_col_index(map)
-
+  defp do_solve({i, j}, map, max_col_index) do
     for row <- 0..(i - 1)//1, column <- (j + 1)..max_col_index//1,
       Map.get(map, {row, column}) == ?#,
       Map.get(map, {i + (column - j), j + (i - row)}) == ?#,
