@@ -135,3 +135,43 @@ end
 input = Kino.Input.read(input_box)
 AdventOfCode2026Day3Part2.run(input)
 ```
+
+## Antigravity 2.0
+
+```elixir
+defmodule AdventOfCode2026Day3Agy do
+  def part1(input), do: count_squares(input, &(&1 == &2))
+  def part2(input), do: count_squares(input, &(&1 <= &2))
+
+  defp count_squares(input, row_cond) do
+    trees = parse_trees(input)
+
+    for {r1, c1} <- trees,
+        {r2, c2} <- trees,
+        row_cond.(r2, r1) and c2 > c1,
+        dr = r1 - r2,
+        dc = c2 - c1,
+        MapSet.member?(trees, {r1 + dc, c1 + dr}),
+        MapSet.member?(trees, {r2 + dc, c2 + dr}),
+        reduce: 0 do
+      acc -> acc + 1
+    end
+  end
+
+  defp parse_trees(input) do
+    for {line, r} <- input |> String.split() |> Enum.with_index(),
+        {?#, c} <- line |> String.to_charlist() |> Enum.with_index(),
+        into: MapSet.new() do
+      {r, c}
+    end
+  end
+end
+```
+
+```elixir
+AdventOfCode2026Day3Agy.part1(input)
+```
+
+```elixir
+AdventOfCode2026Day3Agy.part2(input)
+```
