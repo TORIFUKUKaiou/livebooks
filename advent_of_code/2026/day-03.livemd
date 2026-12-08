@@ -28,7 +28,7 @@ defmodule AdventOfCode2026Day3 do
     |> elem(0)
   end
 
-  def max_row_index(map) do
+  def max_col_index(map) do
     Enum.max_by(map, & elem(&1, 0) |> elem(1))
     |> elem(0)
     |> elem(1)
@@ -36,9 +36,9 @@ defmodule AdventOfCode2026Day3 do
 
   def points(map) do
     max_line_index = max_line_index(map)
-    max_row_index = max_row_index(map)
+    max_col_index = max_col_index(map)
 
-    for i <- 0..max_line_index, j <- 0..max_row_index do
+    for i <- 0..max_line_index, j <- 0..max_col_index do
       {i, j}
     end
   end
@@ -54,17 +54,16 @@ defmodule AdventOfCode2026Day3Part1 do
   
   def solve(parsed_map) do
     points = AdventOfCode2026Day3.points(parsed_map)
+    max_line_index = AdventOfCode2026Day3.max_line_index(parsed_map)
 
     points
     |> Enum.reduce(0, fn point, acc ->
       tree_or_ground = Map.get(parsed_map, point)
-      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map)
+      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map, max_line_index)
     end)
   end
 
-  defp do_solve({i, j}, map) do
-    max_line_index = AdventOfCode2026Day3.max_line_index(map)
-
+  defp do_solve({i, j}, map, max_line_index) do
     range = (i + 1)..max_line_index//1
     Enum.reduce(range, 0, fn index, acc ->
       if Map.get(map, {i, j}) == ?# and
@@ -111,18 +110,17 @@ defmodule AdventOfCode2026Day3Part2 do
   
   defp solve(parsed_map) do
     points = AdventOfCode2026Day3.points(parsed_map)
+    max_col_index = AdventOfCode2026Day3.max_col_index(parsed_map)
 
     points
     |> Enum.reduce(0, fn point, acc ->
       tree_or_ground = Map.get(parsed_map, point)
-      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map)
+      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map, max_col_index)
     end)
   end
 
-  defp do_solve({i, j}, map) do
-    max_row_index = AdventOfCode2026Day3.max_row_index(map)
-
-    for row <- 0..(i - 1)//1, column <- (j + 1)..max_row_index//1,
+  defp do_solve({i, j}, map, max_col_index) do
+    for row <- 0..(i - 1)//1, column <- (j + 1)..max_col_index//1,
       Map.get(map, {row, column}) == ?#,
       Map.get(map, {i + (column - j), j + (i - row)}) == ?#,
       Map.get(map, {row + (column - j), column + (i - row)}) == ?#,
@@ -136,4 +134,44 @@ end
 ```elixir
 input = Kino.Input.read(input_box)
 AdventOfCode2026Day3Part2.run(input)
+```
+
+## Antigravity 2.0
+
+```elixir
+defmodule AdventOfCode2026Day3Agy do
+  def part1(input), do: count_squares(input, &(&1 == &2))
+  def part2(input), do: count_squares(input, &(&1 <= &2))
+
+  defp count_squares(input, row_cond) do
+    trees = parse_trees(input)
+
+    for {r1, c1} <- trees,
+        {r2, c2} <- trees,
+        row_cond.(r2, r1) and c2 > c1,
+        dr = r1 - r2,
+        dc = c2 - c1,
+        MapSet.member?(trees, {r1 + dc, c1 + dr}),
+        MapSet.member?(trees, {r2 + dc, c2 + dr}),
+        reduce: 0 do
+      acc -> acc + 1
+    end
+  end
+
+  defp parse_trees(input) do
+    for {line, r} <- input |> String.split() |> Enum.with_index(),
+        {?#, c} <- line |> String.to_charlist() |> Enum.with_index(),
+        into: MapSet.new() do
+      {r, c}
+    end
+  end
+end
+```
+
+```elixir
+AdventOfCode2026Day3Agy.part1(input)
+```
+
+```elixir
+AdventOfCode2026Day3Agy.part2(input)
 ```
