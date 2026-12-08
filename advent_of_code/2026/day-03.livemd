@@ -1,0 +1,139 @@
+# 2026 Day 3
+
+```elixir
+Mix.install([
+  :kino
+])
+```
+
+## Day 3: Foggy Forest
+
+[Day 3: Foggy Forest](https://adventofcode.com/2026/day/3)
+
+## Part 1
+
+```elixir
+defmodule AdventOfCode2026Day3 do
+  def parse_input(input) do
+    for {line, i} <- input |> String.split() |> Enum.with_index(),
+      {cs, j} <- line |> String.to_charlist() |> Enum.with_index(),
+      into: %{} do
+      {{i, j}, cs}
+    end
+  end
+
+  def max_line_index(map) do
+    Enum.max_by(map, & elem(&1, 0) |> elem(0))
+    |> elem(0)
+    |> elem(0)
+  end
+
+  def max_row_index(map) do
+    Enum.max_by(map, & elem(&1, 0) |> elem(1))
+    |> elem(0)
+    |> elem(1)
+  end
+
+  def points(map) do
+    max_line_index = max_line_index(map)
+    max_row_index = max_row_index(map)
+
+    for i <- 0..max_line_index, j <- 0..max_row_index do
+      {i, j}
+    end
+  end
+end
+```
+
+```elixir
+defmodule AdventOfCode2026Day3Part1 do
+  def run(input) do
+    AdventOfCode2026Day3.parse_input(input)
+    |> solve()
+  end
+  
+  def solve(parsed_map) do
+    points = AdventOfCode2026Day3.points(parsed_map)
+
+    points
+    |> Enum.reduce(0, fn point, acc ->
+      tree_or_ground = Map.get(parsed_map, point)
+      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map)
+    end)
+  end
+
+  defp do_solve({i, j}, map) do
+    max_line_index = AdventOfCode2026Day3.max_line_index(map)
+
+    range = (i + 1)..max_line_index//1
+    Enum.reduce(range, 0, fn index, acc ->
+      if Map.get(map, {i, j}) == ?# and
+        Map.get(map, {index, j}) == ?# and
+        Map.get(map, {index, j + (index - i)}) == ?# and
+        Map.get(map, {i, j + (index - i)}) == ?# do
+        acc + 1
+      else
+        acc
+      end
+    end)
+  end
+end
+```
+
+```elixir
+input_box =
+  Kino.Input.textarea("Input",
+    monospace: true,
+    default: """
+    #...#
+    .....
+    .....
+    .....
+    #...#
+    """
+  )
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day3Part1.run(input)
+```
+
+## Part 2
+
+```elixir
+defmodule AdventOfCode2026Day3Part2 do
+  def run(input) do
+    parsed = AdventOfCode2026Day3.parse_input(input)
+    
+    solve(parsed) + AdventOfCode2026Day3Part1.solve(parsed)
+  end
+  
+  defp solve(parsed_map) do
+    points = AdventOfCode2026Day3.points(parsed_map)
+
+    points
+    |> Enum.reduce(0, fn point, acc ->
+      tree_or_ground = Map.get(parsed_map, point)
+      if tree_or_ground == ?., do: acc, else: acc + do_solve(point, parsed_map)
+    end)
+  end
+
+  defp do_solve({i, j}, map) do
+    max_row_index = AdventOfCode2026Day3.max_row_index(map)
+
+    for row <- 0..(i - 1)//1, column <- (j + 1)..max_row_index//1,
+      Map.get(map, {row, column}) == ?#,
+      Map.get(map, {i + (column - j), j + (i - row)}) == ?#,
+      Map.get(map, {row + (column - j), column + (i - row)}) == ?#,
+      reduce: 0 do
+      acc -> acc + 1
+    end
+  end
+end
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day3Part2.run(input)
+```
