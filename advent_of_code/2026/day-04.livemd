@@ -1,0 +1,78 @@
+# 2026 Day 4
+
+```elixir
+Mix.install([
+  :kino
+])
+```
+
+## Day 4: Perilous Pier
+
+[Day 4: Perilous Pier](https://adventofcode.com/2026/day/4)
+
+## Part 1
+
+```elixir
+defmodule AdventOfCode2026Day4Part1 do
+  def run(input) do
+    parse_input(input)
+    |> Enum.reduce(0, fn charlist, acc ->
+      acc + solve(charlist)
+    end)
+  end
+
+  defp parse_input(input) do
+    input
+    |> String.split()
+    |> Enum.map(&String.to_charlist/1)
+  end
+
+  defp solve(charlist) do    
+    Enum.reduce_while(1..Enum.count(charlist), nil, fn len, _ ->
+      do_solve(len, charlist)
+    end)
+  end
+
+  defp do_solve(len, charlist) do    
+    instructions = Enum.slice(charlist, 0..(len - 1))
+    chunks = Enum.slice(charlist, len..Enum.count(charlist)) |> Enum.chunk_every(len)
+    
+    printerable? = Enum.reduce_while(chunks, {false, instructions}, fn chunk, {_, acc} ->
+        new_acc = 
+          for {i, index1} <- acc |> Enum.with_index(), 
+              {c, index2} <- chunk |> Enum.with_index(), 
+              index1 == index2,
+              i == c or i == ?? or c == ?? do
+                if i == ??, do: c, else: i
+          end
+
+        if length(chunk) == length(new_acc), do: {:cont, {true, new_acc}}, else: {:halt, {false, acc}}
+      end)
+      |> elem(0)
+
+    if printerable?, do: {:halt, len}, else: {:cont, len} 
+  end
+end
+```
+
+```elixir
+input_box =
+  Kino.Input.textarea("Input",
+    monospace: true,
+    default: """
+    rgbrgbrgbr
+    ?rv
+    o??v???y
+    ??bg?v??
+    ??b?????
+    ???
+    """
+  )
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day4Part1.run(input)
+```
+
+## Part 2
