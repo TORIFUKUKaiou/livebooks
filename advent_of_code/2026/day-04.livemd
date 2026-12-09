@@ -1,0 +1,136 @@
+# 2026 Day 4
+
+```elixir
+Mix.install([
+  :kino
+])
+```
+
+## Day 4: Perilous Pier
+
+[Day 4: Perilous Pier](https://adventofcode.com/2026/day/4)
+
+## Part 1
+
+```elixir
+defmodule AdventOfCode2026Day4 do
+  def part1(input) do
+    parse_input(input, fn input -> input |> String.split() |> Enum.map(&String.to_charlist/1) end)
+    |> Enum.reduce(0, fn charlist, acc ->
+      acc + solve(charlist)
+    end)
+  end
+
+  def part2(input) do
+    parse_input(input, fn input -> input |> String.split() |> Enum.flat_map(&String.to_charlist/1) end)
+    |> solve()
+  end
+
+  defp parse_input(input, f) do
+    input
+    |> f.()
+  end
+
+  defp solve(charlist) do    
+    Enum.reduce_while(1..Enum.count(charlist), nil, fn len, _ ->
+      do_solve(len, charlist)
+    end)
+  end
+
+  defp do_solve(len, charlist) do    
+    {instructions, rest} = Enum.split(charlist, len)
+    chunks = Enum.chunk_every(rest, len)
+
+    printable? =
+      Enum.reduce_while(chunks, {true, instructions}, fn chunk, {_, acc} ->
+        matched =
+          for {i, c} <- Enum.zip(acc, chunk),
+              i == c or i == ?? or c == ?? do
+            if i == ??, do: c, else: i
+          end
+
+        if length(chunk) == length(matched) do
+          {:cont, {true, matched}}
+        else
+          {:halt, {false, acc}}
+        end
+      end)
+      |> elem(0)
+
+    if printable?, do: {:halt, len}, else: {:cont, len}
+  end
+end
+```
+
+```elixir
+input_box =
+  Kino.Input.textarea("Input",
+    monospace: true,
+    default: """
+    rgbrgbrgbr
+    ?rv
+    o??v???y
+    ??bg?v??
+    ??b?????
+    ???
+    """
+  )
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day4.part1(input)
+```
+
+## Part 2
+
+```elixir
+AdventOfCode2026Day4.part2(input)
+```
+
+## Antigravity 2.0
+
+```elixir
+defmodule AdventOfCode2026Day4Agy do
+  def part1(input) do
+    input
+    |> String.split()
+    |> Enum.sum_by(&min_period/1)
+  end
+
+  def part2(input) do
+    input
+    |> String.split()
+    |> Enum.join()
+    |> min_period()
+  end
+
+  defp min_period(str) do
+    chars = str |> String.to_charlist() |> List.to_tuple()
+    n = tuple_size(chars)
+    Enum.find(1..n//1, &valid_period?(chars, n, &1))
+  end
+
+  defp valid_period?(chars, n, len) do
+    Enum.all?(0..(len - 1)//1, &consistent_lane?(chars, n, len, &1, ??))
+  end
+
+  defp consistent_lane?(_chars, n, _len, pos, _seen) when pos >= n, do: true
+
+  defp consistent_lane?(chars, n, len, pos, seen) do
+    case elem(chars, pos) do
+      ?? -> consistent_lane?(chars, n, len, pos + len, seen)
+      ch when seen in [??, ch] -> consistent_lane?(chars, n, len, pos + len, ch)
+      _ -> false
+    end
+  end
+end
+```
+
+```elixir
+AdventOfCode2026Day4Agy.part1(input)
+```
+
+```elixir
+AdventOfCode2026Day4Agy.part2(input)
+```
