@@ -13,18 +13,22 @@ Mix.install([
 ## Part 1
 
 ```elixir
-defmodule AdventOfCode2026Day4Part1 do
-  def run(input) do
-    parse_input(input)
+defmodule AdventOfCode2026Day4 do
+  def part1(input) do
+    parse_input(input, fn input -> input |> String.split() |> Enum.map(&String.to_charlist/1) end)
     |> Enum.reduce(0, fn charlist, acc ->
       acc + solve(charlist)
     end)
   end
 
-  defp parse_input(input) do
+  def part2(input) do
+    parse_input(input, fn input -> input |> String.replace("\n", "") |> String.to_charlist() end)
+    |> solve()
+  end
+
+  defp parse_input(input, f) do
     input
-    |> String.split()
-    |> Enum.map(&String.to_charlist/1)
+    |> f.()
   end
 
   defp solve(charlist) do    
@@ -72,7 +76,11 @@ input_box =
 
 ```elixir
 input = Kino.Input.read(input_box)
-AdventOfCode2026Day4Part1.run(input)
+AdventOfCode2026Day4.part1(input)
 ```
 
 ## Part 2
+
+```elixir
+AdventOfCode2026Day4.part2(input)
+```
