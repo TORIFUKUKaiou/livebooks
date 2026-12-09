@@ -38,23 +38,26 @@ defmodule AdventOfCode2026Day4 do
   end
 
   defp do_solve(len, charlist) do    
-    instructions = Enum.slice(charlist, 0..(len - 1))
-    chunks = Enum.slice(charlist, len..Enum.count(charlist)) |> Enum.chunk_every(len)
-    
-    printerable? = Enum.reduce_while(chunks, {false, instructions}, fn chunk, {_, acc} ->
-        new_acc = 
-          for {i, index1} <- acc |> Enum.with_index(), 
-              {c, index2} <- chunk |> Enum.with_index(), 
-              index1 == index2,
+    {instructions, rest} = Enum.split(charlist, len)
+    chunks = Enum.chunk_every(rest, len)
+
+    printerable? =
+      Enum.reduce_while(chunks, {true, instructions}, fn chunk, {_, acc} ->
+        matched =
+          for {i, c} <- Enum.zip(acc, chunk),
               i == c or i == ?? or c == ?? do
-                if i == ??, do: c, else: i
+            if i == ??, do: c, else: i
           end
 
-        if length(chunk) == length(new_acc), do: {:cont, {true, new_acc}}, else: {:halt, {false, acc}}
+        if length(chunk) == length(matched) do
+          {:cont, {true, matched}}
+        else
+          {:halt, {false, acc}}
+        end
       end)
       |> elem(0)
 
-    if printerable?, do: {:halt, len}, else: {:cont, len} 
+    if printerable?, do: {:halt, len}, else: {:cont, len}
   end
 end
 ```
