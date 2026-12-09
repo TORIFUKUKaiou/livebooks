@@ -87,3 +87,50 @@ AdventOfCode2026Day4.part1(input)
 ```elixir
 AdventOfCode2026Day4.part2(input)
 ```
+
+## Antigravity 2.0
+
+```elixir
+defmodule AdventOfCode2026Day4Agy do
+  def part1(input) do
+    input
+    |> String.split()
+    |> Enum.sum_by(&min_period/1)
+  end
+
+  def part2(input) do
+    input
+    |> String.split()
+    |> Enum.join()
+    |> min_period()
+  end
+
+  defp min_period(str) do
+    chars = str |> String.to_charlist() |> List.to_tuple()
+    n = tuple_size(chars)
+    Enum.find(1..n//1, &valid_period?(chars, n, &1))
+  end
+
+  defp valid_period?(chars, n, len) do
+    Enum.all?(0..(len - 1)//1, &consistent_lane?(chars, n, len, &1, ??))
+  end
+
+  defp consistent_lane?(_chars, n, _len, pos, _seen) when pos >= n, do: true
+
+  defp consistent_lane?(chars, n, len, pos, seen) do
+    case elem(chars, pos) do
+      ?? -> consistent_lane?(chars, n, len, pos + len, seen)
+      ch when seen in [??, ch] -> consistent_lane?(chars, n, len, pos + len, ch)
+      _ -> false
+    end
+  end
+end
+```
+
+```elixir
+AdventOfCode2026Day4Agy.part1(input)
+```
+
+```elixir
+AdventOfCode2026Day4Agy.part2(input)
+```
