@@ -22,7 +22,7 @@ defmodule AdventOfCode2026Day4 do
   end
 
   def part2(input) do
-    parse_input(input, fn input -> input |> String.replace("\n", "") |> String.to_charlist() end)
+    parse_input(input, fn input -> input |> String.split() |> Enum.flat_map(&String.to_charlist/1) end)
     |> solve()
   end
 
@@ -41,7 +41,7 @@ defmodule AdventOfCode2026Day4 do
     {instructions, rest} = Enum.split(charlist, len)
     chunks = Enum.chunk_every(rest, len)
 
-    printerable? =
+    printable? =
       Enum.reduce_while(chunks, {true, instructions}, fn chunk, {_, acc} ->
         matched =
           for {i, c} <- Enum.zip(acc, chunk),
@@ -57,7 +57,7 @@ defmodule AdventOfCode2026Day4 do
       end)
       |> elem(0)
 
-    if printerable?, do: {:halt, len}, else: {:cont, len}
+    if printable?, do: {:halt, len}, else: {:cont, len}
   end
 end
 ```
