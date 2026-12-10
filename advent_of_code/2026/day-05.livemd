@@ -43,66 +43,76 @@ Regex.named_captures(~r/\[(?<bksp>bksp)\]/, "[bksp]")
 ```
 
 ```elixir
-defmodule Awesome do
-  def permutation(_, 0), do: [[]]
-
-  def permutation(list, n) do
-    for x <- list, rest <- permutation(list -- [x], n - 1), do: [x | rest]
-  end
-end
-```
-
-```elixir
 defmodule AdventOfCode2026Day5 do
   def part1(input) do
+    run(input)
+  end
+
+  def part2(input) do
+    run(input, 100000000000, fn 
+      before_value, after_value when after_value > 9999 -> before_value
+      _before_value, after_value -> after_value
+    end)
+  end
+
+  def run(input, n \\ 3, guard_fn \\ fn _before_value, after_value -> after_value end) do
     ops = 
       parse_input(input)
-      |> Enum.flat_map(& List.duplicate(&1, 3))
     
+    Enum.reduce_while(1..n, {MapSet.new(), [0]}, fn i, {acc, values} ->
+      new_values = for op <- ops, value <- values, uniq: true do
+        do_calculate(op, value, guard_fn)
+      end
 
-    0..3
-    |> Enum.reduce([], fn n, acc ->
-      acc ++ Awesome.permutation(ops, n)
+      new_acc = MapSet.union(acc, MapSet.new(new_values))
+
+      if new_acc == acc do
+        IO.puts(i)
+        {:halt, {new_acc, new_values}}
+      else
+        {:cont, {new_acc, new_values}}
+      end      
     end)
-    |> Enum.reduce(MapSet.new(), fn ops, acc ->
-      MapSet.put(acc, calculate(ops, 0))
-    end)
+    |> elem(0)
     |> Enum.sum()
   end
 
-  def calculate([], num), do: num
-
-  def calculate([op | tail], num) do
-    calculate(tail, do_calculate(op, num))
+  defp do_calculate(%{"number" => n, "operation" => "*"}, num, guard_fn) do
+    result = num * n
+    guard_fn.(num, result)
   end
 
-  defp do_calculate(%{"number" => n, "operation" => "*"}, num) do
-    num * n
+  defp do_calculate(%{"number" => n, "operation" => "/"}, num, guard_fn) do
+    result = div(num, n)
+    guard_fn.(num, result)
   end
 
-  defp do_calculate(%{"number" => n, "operation" => "/"}, num) do
-    div(num, n)
+  defp do_calculate(%{"number" => n}, num, guard_fn) do
+    result = num * 10 + n
+    guard_fn.(num, result)
   end
 
-  defp do_calculate(%{"number" => n}, num) do
-    num * 10 + n
+  defp do_calculate(%{"number1" => number1, "number2" => number2}, num, guard_fn) do
+    result =
+      Integer.to_string(num)
+      |> String.replace(number1, number2)
+      |> to_integer()
+    guard_fn.(num, result)
   end
 
-  defp do_calculate(%{"number1" => number1, "number2" => number2}, num) do
-    Integer.to_string(num)
-    |> String.replace(number1, number2)
-    |> to_integer()
+  defp do_calculate(%{"oct" => "oct"}, num, guard_fn) do
+    result =
+      Integer.to_string(num, 8)
+      |> to_integer()
+    guard_fn.(num, result)
   end
 
-  defp do_calculate(%{"oct" => "oct"}, num) do
-    Integer.to_string(num, 8)
-    |> to_integer()
-  end
-
-  defp do_calculate(%{"bksp" => "bksp"}, num) do
-    Integer.to_string(num)
-    |> String.slice(0..-2//1)
-    |> to_integer()
+  defp do_calculate(%{"bksp" => "bksp"}, num, guard_fn) do
+    result =
+      Integer.to_string(num)
+      |> String.slice(0..-2//1)
+      |> to_integer()
+    guard_fn.(num, result)
   end
 
   defp to_integer(""), do: 0
@@ -151,7 +161,7 @@ AdventOfCode2026Day5.part1(input)
 ## Part 2
 
 ```elixir
-
+AdventOfCode2026Day5.part2(input)
 ```
 
 ## Antigravity 2.0
