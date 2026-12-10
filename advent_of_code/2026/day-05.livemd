@@ -49,17 +49,17 @@ defmodule AdventOfCode2026Day5 do
   end
 
   def part2(input) do
-    run(input, 100000000000, fn 
+    run(input, Stream.iterate(1, &(&1 + 1)), fn 
       before_value, after_value when after_value > 9999 -> before_value
       _before_value, after_value -> after_value
     end)
   end
 
-  def run(input, n \\ 3, guard_fn \\ fn _before_value, after_value -> after_value end) do
+  def run(input, steps \\ 1..3, guard_fn \\ fn _before_value, after_value -> after_value end) do
     ops = 
       parse_input(input)
     
-    Enum.reduce_while(1..n, {MapSet.new(), [0]}, fn i, {acc, values} ->
+    Enum.reduce_while(steps, {MapSet.new(), [0]}, fn i, {acc, values} ->
       new_values = for op <- ops, value <- values, uniq: true do
         do_calculate(op, value, guard_fn)
       end
