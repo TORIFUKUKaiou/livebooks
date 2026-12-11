@@ -13,23 +13,23 @@ Mix.install([
 ## Part 1
 
 ```elixir
-Regex.match?(~r/\[(?<number>\d)\]/, "[9]") |> IO.inspect()
-Regex.named_captures(~r/\[(?<number>\d)\]/, "[9]")
+Regex.match?(~r/\[(?<number>\d+)\]/, "[99]") |> IO.inspect()
+Regex.named_captures(~r/\[(?<number>\d+)\]/, "[99]")
 ```
 
 ```elixir
-Regex.match?(~r/\[(?<operation>.)(?<number>\d)\]/, "[*9]") |> IO.inspect()
-Regex.named_captures(~r/\[(?<operation>.)(?<number>\d)\]/, "[*9]")
+Regex.match?(~r/\[(?<operation>\*)(?<number>\d+)\]/, "[*99]") |> IO.inspect()
+Regex.named_captures(~r/\[(?<operation>\*)(?<number>\d+)\]/, "[*99]")
 ```
 
 ```elixir
-Regex.match?(~r/\[(?<operation>.)(?<number>\d)\]/, "[/2]") |> IO.inspect()
-Regex.named_captures(~r/\[(?<operation>.)(?<number>\d)\]/, "[/2]")
+Regex.match?(~r/\[(?<operation>\/)(?<number>\d+)\]/, "[/99]") |> IO.inspect()
+Regex.named_captures(~r/\[(?<operation>\/)(?<number>\d+)\]/, "[/99]")
 ```
 
 ```elixir
-Regex.match?(~r/\[(?<number1>\d)->(?<number2>\d)\]/, "[1->9]") |> IO.inspect()
-Regex.named_captures(~r/\[(?<number1>\d)->(?<number2>\d)\]/, "[1->9]")
+Regex.match?(~r/\[(?<number1>\d+)->(?<number2>\d+)\]/, "[1->99]") |> IO.inspect()
+Regex.named_captures(~r/\[(?<number1>\d+)->(?<number2>\d+)\]/, "[1->99]")
 ```
 
 ```elixir
@@ -50,89 +50,75 @@ defmodule AdventOfCode2026Day5 do
 
   def part2(input) do
     run(input, Stream.iterate(1, &(&1 + 1)), fn 
-      before_value, after_value when after_value > 9999 -> before_value
-      _before_value, after_value -> after_value
+      after_value, before_value when after_value > 9999 -> before_value
+      after_value, _before_value -> after_value
     end)
   end
 
-  def run(input, steps \\ 1..3, guard_fn \\ fn _before_value, after_value -> after_value end) do
+  def run(input, steps \\ 1..3, guard_fn \\ fn after_value, _before_value -> after_value end) do
     ops = 
       parse_input(input)
     
-    Enum.reduce_while(steps, {MapSet.new(), [0]}, fn i, {acc, values} ->
+    Enum.reduce_while(steps, {MapSet.new([0]), [0]}, fn i, {acc, values} ->
       new_values = for op <- ops, value <- values, uniq: true do
-        do_calculate(op, value, guard_fn)
+        do_calculate(op, value)
+        |> guard_fn.(value)
       end
 
-      new_acc = MapSet.union(acc, MapSet.new(new_values))
+      next_frontier = MapSet.difference(MapSet.new(new_values), acc)
 
-      if new_acc == acc do
+      if MapSet.size(next_frontier) == 0 do
         IO.puts(i)
-        {:halt, {new_acc, new_values}}
+        {:halt, {acc, []}}
       else
-        {:cont, {new_acc, new_values}}
+        {:cont, {MapSet.union(acc, next_frontier), MapSet.to_list(next_frontier)}}
       end      
     end)
     |> elem(0)
     |> Enum.sum()
   end
 
-  defp do_calculate(%{"number" => n, "operation" => "*"}, num, guard_fn) do
-    result = num * n
-    guard_fn.(num, result)
+  defp do_calculate(%{"number" => n, "operation" => "*"}, num) do
+    num * n
   end
 
-  defp do_calculate(%{"number" => n, "operation" => "/"}, num, guard_fn) do
-    result = div(num, n)
-    guard_fn.(num, result)
+  defp do_calculate(%{"number" => n, "operation" => "/"}, num) do
+    div(num, n)
   end
 
-  defp do_calculate(%{"number" => n}, num, guard_fn) do
-    result = num * 10 + n
-    guard_fn.(num, result)
+  defp do_calculate(%{"number" => n}, num) do
+    String.to_integer("#{num}#{n}")
   end
 
-  defp do_calculate(%{"number1" => number1, "number2" => number2}, num, guard_fn) do
-    result =
-      Integer.to_string(num)
-      |> String.replace(number1, number2)
-      |> to_integer()
-    guard_fn.(num, result)
+  defp do_calculate(%{"number1" => number1, "number2" => number2}, num) do
+    Integer.to_string(num)
+    |> String.replace(number1, number2)
+    |> String.to_integer()
   end
 
-  defp do_calculate(%{"oct" => "oct"}, num, guard_fn) do
-    result =
-      Integer.to_string(num, 8)
-      |> to_integer()
-    guard_fn.(num, result)
+  defp do_calculate(%{"oct" => "oct"}, num) do
+    Integer.to_string(num, 8)
+    |> String.to_integer()
   end
 
-  defp do_calculate(%{"bksp" => "bksp"}, num, guard_fn) do
-    result =
-      Integer.to_string(num)
-      |> String.slice(0..-2//1)
-      |> to_integer()
-    guard_fn.(num, result)
+  defp do_calculate(%{"bksp" => "bksp"}, num) do
+    div(num, 10)
   end
-
-  defp to_integer(""), do: 0
-
-  defp to_integer(n), do: String.to_integer(n)
     
   defp parse_input(input) do
     input
     |> String.split()
     |> Enum.map(fn operation ->
       regxs = [
-        ~r/\[(?<number>\d)\]/,
-        ~r/\[(?<operation>.)(?<number>\d)\]/,
-        ~r/\[(?<number1>\d)->(?<number2>\d)\]/,
+        ~r/\[(?<number>\d+)\]/,
+        ~r/\[(?<operation>\*)(?<number>\d+)\]/,
+        ~r/\[(?<operation>\/)(?<number>\d+)\]/,
+        ~r/\[(?<number1>\d+)->(?<number2>\d+)\]/,
         ~r/\[(?<oct>oct)\]/,
         ~r/\[(?<bksp>bksp)\]/
       ]
 
-      r = Enum.find(regxs, & Regex.match?(&1, operation))
-      m = Regex.named_captures(r, operation)
+      m = Enum.find_value(regxs, &Regex.named_captures(&1, operation))
 
       case m do
         %{"number" => n} -> Map.put(m, "number", String.to_integer(n))
