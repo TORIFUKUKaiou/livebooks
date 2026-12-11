@@ -153,13 +153,76 @@ AdventOfCode2026Day5.part2(input)
 ## Antigravity 2.0
 
 ```elixir
+defmodule AdventOfCode2026Day5Agy do
+  def part1(input), do: solve(input, 3, :infinity)
+  def part2(input), do: solve(input, :infinity, 9999)
 
+  defp solve(input, max_steps, max_value) do
+    input
+    |> parse_ops()
+    |> bfs(max_value, [0], MapSet.new([0]), max_steps)
+    |> Enum.sum()
+  end
+
+  defp bfs(_ops, _max_value, _frontier, visited, 0), do: visited
+  defp bfs(_ops, _max_value, [], visited, _remaining), do: visited
+
+  defp bfs(ops, max_value, frontier, visited, remaining) do
+    next_frontier =
+      for value <- frontier,
+          op <- ops,
+          next = apply_op(op, value),
+          next <= max_value,
+          not MapSet.member?(visited, next),
+          uniq: true do
+        next
+      end
+
+    next_visited = Enum.into(next_frontier, visited)
+    next_remaining = if remaining == :infinity, do: :infinity, else: remaining - 1
+    bfs(ops, max_value, next_frontier, next_visited, next_remaining)
+  end
+
+  defp parse_ops(input) do
+    input
+    |> String.split()
+    |> Enum.map(&parse_op/1)
+  end
+
+  defp parse_op("[oct]"), do: :oct
+  defp parse_op("[bksp]"), do: :bksp
+  defp parse_op("[*" <> rest), do: {:mul, parse_int(rest)}
+  defp parse_op("[/" <> rest), do: {:div, parse_int(rest)}
+
+  defp parse_op("[" <> rest) do
+    case rest |> String.trim_trailing("]") |> String.split("->") do
+      [from, to] -> {:replace, from, to}
+      [digits] -> {:append, digits}
+    end
+  end
+
+  defp parse_int(rest), do: rest |> String.trim_trailing("]") |> String.to_integer()
+
+  defp apply_op({:mul, n}, value), do: value * n
+  defp apply_op({:div, n}, value), do: div(value, n)
+  defp apply_op({:append, digits}, value), do: String.to_integer("#{value}#{digits}")
+
+  defp apply_op({:replace, from, to}, value) do
+    value
+    |> Integer.to_string()
+    |> String.replace(from, to)
+    |> String.to_integer()
+  end
+
+  defp apply_op(:oct, value), do: value |> Integer.to_string(8) |> String.to_integer()
+  defp apply_op(:bksp, value), do: div(value, 10)
+end
 ```
 
 ```elixir
-
+AdventOfCode2026Day5Agy.part1(input)
 ```
 
 ```elixir
-
+AdventOfCode2026Day5Agy.part2(input)
 ```
