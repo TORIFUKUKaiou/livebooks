@@ -1,0 +1,179 @@
+# 2026 Day 6
+
+```elixir
+Mix.install([
+  :kino
+])
+```
+
+## Day 6: Obscured Airfield
+
+[Day 6: Obscured Airfield](https://adventofcode.com/2026/day/6)
+
+## Part 1
+
+```elixir
+defmodule AdventOfCode2026Day6 do
+  def part1(input) do
+    graph = parse_input(input) 
+    
+    map = build_map(graph)
+
+    center =
+      map_size(graph)
+      |> :math.sqrt()
+      |> trunc()
+      |> Kernel.-(1)
+      |> div(2)
+
+    Map.get(map, {center, center})
+  end
+
+  def part2(input, target \\ %{1 => {11, 20}, 2 => {10, 22}, 3 => {12, 20}}, id \\ 7) do
+    graph = parse_input(input)
+    
+    map =
+      build_map(graph)
+      |> Map.new(fn {pos, node} -> {node, pos} end)
+
+    transforms = [
+      fn {x, y} -> {x, y} end,
+      fn {x, y} -> {-x, y} end,
+      fn {x, y} -> {x, -y} end,
+      fn {x, y} -> {-x, -y} end,
+      fn {x, y} -> {y, x} end,
+      fn {x, y} -> {-y, x} end,
+      fn {x, y} -> {y, -x} end,
+      fn {x, y} -> {-y, -x} end
+    ]
+
+    {transform, {dx, dy}} =
+      Enum.find_value(transforms, fn t ->
+        diffs =
+          for {node, {tx, ty}} <- target, uniq: true do
+            {x, y} = t.(map[node])
+            {tx - x, ty - y}
+          end
+
+        case diffs do
+          [diff] -> {t, diff}
+          _ -> nil
+        end
+      end)
+
+    {x, y} = transform.(map[id])
+    {x + dx, y + dy}
+  end
+
+  defp build_map(graph) do
+    {x_line, y_line} = side_walk(graph)
+
+    map =
+      Enum.with_index(x_line)
+      |> Enum.reduce(%{}, fn {node, i}, acc ->
+        Map.put(acc, {i, 0}, node)
+      end)
+
+    map =
+      Enum.with_index(y_line)
+      |> Enum.reduce(map, fn {node, j}, acc ->
+        Map.put(acc, {0, j}, node)
+      end)
+
+    seen = MapSet.new(x_line) |> MapSet.union(MapSet.new(y_line))
+
+    pairs = for i <- 1..(length(x_line) - 1), j <- 1..(length(y_line) - 1), do: {i, j}
+
+    Enum.reduce(pairs, {map, seen}, fn {i, j}, {acc_map, acc_seen} ->
+      node1 = Map.get(acc_map, {i, j - 1})
+      node2 = Map.get(acc_map, {i - 1, j})
+
+      node =
+        MapSet.intersection(Map.get(graph, node1), Map.get(graph, node2))
+        |> MapSet.difference(acc_seen)
+        |> Enum.at(0)
+
+      {Map.put(acc_map, {i, j}, node), MapSet.put(acc_seen, node)}
+    end)
+    |> elem(0)
+  end
+
+  defp side_walk(graph) do
+    corners = filter(graph, 2)
+    side_points = filter(graph, 3)
+
+    [corner | other_corners] = corners
+
+    candidates = side_points ++ other_corners
+
+    [a, b] = Map.get(graph, corner) |> Enum.to_list()
+
+    {do_side_walk([a, corner], graph, candidates, other_corners),
+     do_side_walk([b, corner], graph, candidates, other_corners)}
+  end
+
+  defp do_side_walk(list, graph, candidates, other_corners) do
+    [node | _] = list
+
+    if Enum.any?(other_corners, &(&1 == node)) do
+      Enum.reverse(list)
+    else
+      new_node =
+        Enum.filter(Map.get(graph, node), fn node ->
+          Enum.any?(candidates -- list, &(&1 == node))
+        end)
+        |> Enum.at(0)
+
+      do_side_walk([new_node | list], graph, candidates, other_corners)
+    end
+  end
+
+  defp filter(graph, count) do
+    Enum.filter(graph, fn {_n, map_set} -> Enum.count(map_set) == count end)
+    |> Enum.map(fn {n, _} -> n end)
+  end
+
+  defp parse_input(input) do
+    for line <- String.split(input),
+        [node_str, neighbors_str] = String.split(line, "-"),
+        node = String.to_integer(node_str),
+        neighbor_str <- String.split(neighbors_str, ","),
+        neighbor = String.to_integer(neighbor_str),
+        reduce: %{} do
+      acc ->
+        acc
+        |> Map.update(node, MapSet.new([neighbor]), &MapSet.put(&1, neighbor))
+        |> Map.update(neighbor, MapSet.new([node]), &MapSet.put(&1, node))
+    end
+  end
+end
+```
+
+```elixir
+input_box =
+  Kino.Input.textarea("Input",
+    monospace: true,
+    default: """
+    7-8
+    6-9,8
+    1-4,6
+    5-7,6,2
+    9-2,4
+    3-1
+    8-3
+    """
+  )
+```
+
+```elixir
+input = Kino.Input.read(input_box)
+AdventOfCode2026Day6.part1(input)
+```
+
+## Part 2
+
+```elixir
+AdventOfCode2026Day6.part2(input)
+```
+
+## Antigravity 2.0
