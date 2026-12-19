@@ -178,3 +178,115 @@ AdventOfCode2026Day6.part2(input)
 ```
 
 ## Antigravity 2.0
+
+```elixir
+defmodule AdventOfCode2026Day6Agy do
+  def part1(input) do
+    {d0, dx, max_x, max_y} = input |> parse_graph() |> grid_metrics()
+    center = {div(max_x, 2), div(max_y, 2)}
+
+    Enum.find_value(d0, fn {node, _dist} ->
+      if coord_of(node, d0, dx, max_x) == center, do: node
+    end)
+  end
+
+  def part2(input, target \\ %{1 => {11, 20}, 2 => {10, 22}, 3 => {12, 20}}, id \\ 7) do
+    {d0, dx, max_x, _max_y} = input |> parse_graph() |> grid_metrics()
+
+    anchors =
+      Enum.map(target, fn {node, dst} ->
+        {coord_of(node, d0, dx, max_x), dst}
+      end)
+
+    {transform, {ox, oy}} = find_alignment(anchors)
+    {x, y} = transform.(coord_of(id, d0, dx, max_x))
+    {x + ox, y + oy}
+  end
+
+  defp grid_metrics(graph) do
+    [c0 | other_corners] =
+      for {node, neighbors} <- graph, MapSet.size(neighbors) == 2, do: node
+
+    d0 = bfs(graph, c0)
+    [cx, cy, _c_opp] = Enum.sort_by(other_corners, &Map.fetch!(d0, &1))
+    dx = bfs(graph, cx)
+
+    {d0, dx, Map.fetch!(d0, cx), Map.fetch!(d0, cy)}
+  end
+
+  defp coord_of(node, d0, dx, max_x) do
+    a = Map.fetch!(d0, node)
+    b = Map.fetch!(dx, node)
+    {div(a - b + max_x, 2), div(a + b - max_x, 2)}
+  end
+
+  defp bfs(graph, start) do
+    do_bfs(graph, [start], %{start => 0}, 1)
+  end
+
+  defp do_bfs(_graph, [], dists, _dist), do: dists
+
+  defp do_bfs(graph, frontier, dists, dist) do
+    {next_frontier, next_dists} =
+      for node <- frontier,
+          neighbor <- Map.fetch!(graph, node),
+          reduce: {[], dists} do
+        {acc_frontier, acc_dists} ->
+          if Map.has_key?(acc_dists, neighbor) do
+            {acc_frontier, acc_dists}
+          else
+            {[neighbor | acc_frontier], Map.put(acc_dists, neighbor, dist)}
+          end
+      end
+
+    do_bfs(graph, next_frontier, next_dists, dist + 1)
+  end
+
+  defp find_alignment(anchors) do
+    transforms =
+      for sx <- [1, -1], sy <- [1, -1], swap? <- [false, true] do
+        if swap? do
+          fn {x, y} -> {sx * y, sy * x} end
+        else
+          fn {x, y} -> {sx * x, sy * y} end
+        end
+      end
+
+    Enum.find_value(transforms, fn transform ->
+      offsets =
+        for {src, {tx, ty}} <- anchors, uniq: true do
+          {x, y} = transform.(src)
+          {tx - x, ty - y}
+        end
+
+      case offsets do
+        [offset] -> {transform, offset}
+        _ -> nil
+      end
+    end)
+  end
+
+  defp parse_graph(input) do
+    for line <- String.split(input),
+        [node_str, neighbors_str] = String.split(line, "-"),
+        u = String.to_integer(node_str),
+        neighbor_str <- String.split(neighbors_str, ","),
+        v = String.to_integer(neighbor_str),
+        reduce: %{} do
+      acc ->
+        acc
+        |> Map.update(u, MapSet.new([v]), &MapSet.put(&1, v))
+        |> Map.update(v, MapSet.new([u]), &MapSet.put(&1, u))
+    end
+  end
+end
+```
+
+```elixir
+AdventOfCode2026Day6Agy.part1(input)
+```
+
+```elixir
+AdventOfCode2026Day6Agy.part2(input)
+# AdventOfCode2026Day6Agy.part2(input, %{1 => {47, 30}, 2 => {29, 59}, 3 => {56, 35}}, 2026)
+```
